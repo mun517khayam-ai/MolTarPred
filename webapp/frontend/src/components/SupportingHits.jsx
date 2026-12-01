@@ -29,9 +29,14 @@ export default function SupportingHits({ targets, hits }) {
         </select>
       </div>
 
-      <p className="subtle" style={{ marginTop: 0 }}>
-        <b style={{ color: "var(--text)" }}>{target.target_name}</b> — {supporting.length} of the top hits
-        active against this target · reliability {target.reliability.toFixed(2)}
+      {/* Spell out where the reliability score came from, in words: it is just
+          the fraction of the k nearest neighbours annotated against this target. */}
+      <p className="explain">
+        <b>{supporting.length}</b> of the <b>{hits.length}</b> most similar molecules to
+        the query molecule {supporting.length === 1 ? "is" : "are"} also active against{" "}
+        <b>{target.target_name}</b>
+        <span className="explain-arrow">→</span>
+        reliability <b>{Math.round(target.reliability * 100)}%</b>
       </p>
 
       <div className="mol-grid">

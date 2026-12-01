@@ -4,6 +4,7 @@ import Molecule from "./components/Molecule.jsx";
 import TargetsTable from "./components/TargetsTable.jsx";
 import SupportingHits from "./components/SupportingHits.jsx";
 import SimilarMolecules from "./components/SimilarMolecules.jsx";
+import Help from "./components/Help.jsx";
 
 const EXAMPLES = [
   { name: "Aspirin", smiles: "CC(=O)Oc1ccccc1C(=O)O" },
@@ -14,6 +15,22 @@ const EXAMPLES = [
 // Default number of nearest neighbours (the k slider was removed from the UI;
 // k = 10 is the fixed default for now).
 const DEFAULT_TOP_K = 10;
+
+// Routes are hashes beginning "#/" ("#/", "#/help"). A bare anchor such as
+// "#transparency" is in-page navigation and returns null, meaning "no route
+// change" — the browser scrolls to the element and the view stays put.
+function readRoute() {
+  const h = window.location.hash;
+  if (h === "" || h === "#") return "";
+  return h.startsWith("#/") ? h : null;
+}
+
+// "15 Predicted Targets for this Query Molecule" — the count makes the scale of
+// the result obvious before the table is read.
+function targetsHeading(n) {
+  if (n === 0) return "No Predicted Targets for this Query Molecule";
+  return `${n} Predicted Target${n === 1 ? "" : "s"} for this Query Molecule`;
+}
 
 function Section({ cls, title, count, children }) {
   return (
@@ -34,9 +51,24 @@ export default function App() {
   const [error, setError] = useState("");
   const [data, setData] = useState(null);
   const [submitted, setSubmitted] = useState("");
+  const [route, setRoute] = useState(() => readRoute() ?? "");
 
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealth(null));
+  }, []);
+
+  // Minimal hash routing: "#/help" shows the tutorial, anything else the app.
+  // Plain anchors ("#transparency", used by the help page's contents list) are
+  // not routes — they must scroll within the current page, not navigate away.
+  useEffect(() => {
+    const onHash = () => {
+      const next = readRoute();
+      if (next === null) return;
+      setRoute(next);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   async function run(sm = smiles) {
@@ -56,6 +88,10 @@ export default function App() {
     }
   }
 
+  if (route.startsWith("#/help")) {
+    return <Help />;
+  }
+
   return (
     <>
       <header className="masthead">
@@ -69,6 +105,9 @@ export default function App() {
               <p>An open-source, early-stage drug-discovery resource for researchers. MolTarPred is a tool for novel target prediction, off-target and polypharmacology exploration, and drug-repurposing leads.</p>
               <p>Enter a molecule (SMILES) and MolTarPred finds its most structurally similar compounds in a curated ChEMBL 36 database, outputting a ranked list of their known protein targets by a reliability score.</p>
             </div>
+            <nav className="masthead-nav">
+              <a className="nav-link" href="#/help">Help</a>
+            </nav>
           </div>
 
           <div className="masthead-query">
@@ -126,12 +165,12 @@ export default function App() {
               </div>
             </Section>
 
-            <Section cls="sec-targets" title="Predicted Targets">
+            <Section cls="sec-targets" title={targetsHeading(data.targets.length)}>
               <TargetsTable targets={data.targets} />
             </Section>
 
             {data.targets.length > 0 && (
-              <Section cls="sec-hits" title="Explore Supporting Hits by Target">
+              <Section cls="sec-hits" title="Explore the Most Similar Molecules Supporting a Predicted Target">
                 <SupportingHits targets={data.targets} hits={data.top_hits} />
               </Section>
             )}
