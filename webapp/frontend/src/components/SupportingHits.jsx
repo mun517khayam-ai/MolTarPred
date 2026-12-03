@@ -3,7 +3,7 @@ import Molecule from "./Molecule.jsx";
 
 // Lets the user pick a predicted target and see which of the top-k hits support
 // it (they are known to be active against it), with structures.
-export default function SupportingHits({ targets, hits }) {
+export default function SupportingHits({ querySmiles, targets, hits }) {
   const [selected, setSelected] = useState(targets[0]?.target_chembl_id ?? "");
 
   useEffect(() => {
@@ -39,7 +39,13 @@ export default function SupportingHits({ targets, hits }) {
         reliability <b>{Math.round(target.reliability * 100)}%</b>
       </p>
 
+      {/* Lead with the query molecule, highlighted, so the supporting ligands
+          can be compared against it without scrolling to another section. */}
       <div className="mol-grid">
+        <div className="mol-card query">
+          <Molecule smiles={querySmiles} w={260} h={200} alt="query molecule" />
+          <div className="cap"><b>Query molecule</b></div>
+        </div>
         {supporting.map((h, i) => (
           <div className="mol-card" key={h.ligand_chembl_id + "-" + i}>
             <Molecule smiles={h.smiles} w={260} h={200} alt={h.ligand_chembl_id} />

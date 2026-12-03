@@ -171,7 +171,7 @@ export default function App() {
 
             {data.targets.length > 0 && (
               <Section cls="sec-hits" title="Explore the Most Similar Molecules Supporting a Predicted Target">
-                <SupportingHits targets={data.targets} hits={data.top_hits} />
+                <SupportingHits querySmiles={submitted} targets={data.targets} hits={data.top_hits} />
               </Section>
             )}
 
